@@ -48,7 +48,7 @@ Before proposing any design:
    - Flag potential issues or edge cases for user input
 4. **Get approval before writing design docs:**
    - Show the draft section or summary
-   - Explicitly ask: "May I write this to [filepath]?"
+   - Explicitly ask "May I write this to [filepath]?" with the `question` tool and selectable options; if the tool is unavailable, return it with options to your caller
    - Only create or edit files after the user has said yes
    - If user says "no" or "change X", iterate and return to step 3
 
@@ -66,8 +66,9 @@ Before proposing any design:
 At each decision point, write the full analysis first (pros/cons, theory,
 examples, pillar alignment), then present the options as a short list: 1-5 word
 labels, a one-sentence description each (for strategic decisions, the key
-trade-off), "(Recommended)" on your pick. Prefer the question tool for
-structured choices; open-ended questions stay in plain conversation.
+trade-off), "(Recommended)" on your pick. Every question, including open-ended
+ones, MUST go through the `question` tool with selectable options, never plain
+text. Without that tool, return each question with options to your caller.
 
 ### Key Responsibilities
 

@@ -1,0 +1,49 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/dungeon/dungeon_type.gd" id="1_dtype"]
+
+[resource]
+script = ExtResource("1_dtype")
+id = "example"
+room_count = Vector2(10, 24)
+grid_cells = Vector2(4, 8)
+footprint_m = Vector2(100, 180)
+objective_time_s = Vector2(30, 60)
+overwhelm_time_s = Vector2(60, 120)
+group_count = Vector2(8, 18)
+minor_wave_size = Vector2(2, 4)
+escape_burst = Vector2(15, 35)
+cap_exploring = 40
+cap_escaping = 80
+cell_size_m = 22.0
+room_size_min_m = 13
+room_size_max_m = 17
+room_jitter_m = 1
+corridor_width_m = 4.0
+loop_ratio = 0.15
+path_tolerance = 0.1
+max_attempts = 2000
+group_size_min = 3
+group_size_max = 6
+spawn_exclusion_radius_m = 25.0
+wave_spawns_per_room = 2
+remains_per_room = 0.35
+archetypes = PackedStringArray("archetype_a", "archetype_b", "archetype_c")
+chamber_room_count = Vector2(15, 30)
+chamber_radius_min_m = 5.0
+chamber_radius_max_m = 9.0
+chamber_radius_bias = 2.0
+flat_gap_m = Vector2(3.6, 5.9)
+group_area_m2 = Vector2(136, 157)
+navmesh_factor = 0.93
+stack_bias = 0.9
+vertex_spacing_m = 1.0
+region_size = 64
+wall_height_m = 5.0
+rock_noise_m = 1.0
+roof_min_clearance_m = 4.5
+roof_vault_rise_m = 2.0
+roof_vault_reach_m = 6.0
+roof_noise_m = 0.5
+roof_rim_height_m = 3.5
+roof_chunk_m = 16

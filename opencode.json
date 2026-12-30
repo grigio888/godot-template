@@ -4,14 +4,14 @@
     "servers": {
       "godot": {
         "type": "local",
-        "command": ["/var/home/ps5/.local/bin/godot-mcp"],
+        "command": ["godot-mcp"],
         "environment": {
-          "GODOT_PATH": "/var/home/ps5/.local/bin/godot"
+          "GODOT_PATH": "godot"
         }
       },
       "blender": {
         "type": "local",
-        "command": ["/var/home/ps5/.local/bin/uvx", "mcp-for-blender"],
+        "command": ["uvx", "mcp-for-blender"],
         "environment": {
           "BLENDER_HOST": "localhost",
           "BLENDER_PORT": "9876"

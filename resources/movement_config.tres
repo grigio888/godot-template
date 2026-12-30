@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="MovementConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/movement_config.gd" id="1_mcfg1"]
+
+[resource]
+script = ExtResource("1_mcfg1")
+walk_speed_mps = 5.0
+sprint_speed_mps = 10.0
+gravity_mps2 = 20.0
+jump_apex_height_m = 2.0
+slow_chase_speed_mps = 6.0
+enemy_chase_speed_mps = 7.0
+fast_chase_speed_mps = 8.0
+turn_speed = 12.0

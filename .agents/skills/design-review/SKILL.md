@@ -77,10 +77,10 @@ A section marked PRESENT can still fail if it is an empty heading. Read any sect
 - Does this create unintended interactions with other systems?
 - Is this consistent with the game's pillars and tone?
 
-**Shared values, anywhere in the doc.** A value restated in a table or a variant note contradicts a shared value just as much as one in Detailed Rules. List the entity names and numeric values from the related docs. Then search the whole target doc once, case-insensitive, writing each `_` as `[_ ]` so `goblin_scout` also matches "Goblin scout":
+**Shared values, anywhere in the doc.** A value restated in a table or a variant note contradicts a shared value just as much as one in Detailed Rules. List the entity names and numeric values from the related docs. Then search the whole target doc once, case-insensitive, writing each `_` as `[_ ]` so `example_entity` also matches "Example entity":
 
 ```
-grep -n -i -E 'goblin[_ ]scout|iron[_ ]sword|health' [target-doc-path]
+grep -n -i -E 'example[_ ]entity|example[_ ]item|health' [target-doc-path]
 ```
 
 Check every printed line against the related docs. A line that gives an entry a different value contradicts its owning doc. List it under Required Before Implementation with its line number, this doc's value, and the owner's value. If no related doc defines values, say so in Phase 4.
