@@ -8,10 +8,11 @@ Things already noticed that are to be revisited or added later. Nothing here is 
 - <What> — why deferred: <reason>; revisit when: <trigger>.
 
 ## Player model and animation
-- <What> — why deferred: <reason>; revisit when: <trigger>.
+- Licence and origin of `assets/models/player.glb` are unverified — why deferred: no licence or source record came with the model; revisit when: before sharing or releasing the project or the model.
+- The model has no stagger or death clip; `scripts/creature_visual.gd` uses `land` and `jump` as stand-ins — why deferred: the clips are not authored; revisit when: creatures need real hit and death animation.
 
 ## Testing and performance
 - <What> — why deferred: <reason>; revisit when: <trigger>.
 
 ## Level construction and look
-- <What> — why deferred: <reason>; revisit when: <trigger>.
+- Known defect: the sealed-level check in `tests/level_build_test.gd` fails at difficulty 0.25, seed 5 (2 back faces at a shaft corner, 0 rays escape) — why deferred: a ray passes exactly through the edge where a ledge floor meets the shaft corner, and welding or tucking the corner did not fix it; revisit when: shaft or ledge geometry changes, or a gap is visible in play.

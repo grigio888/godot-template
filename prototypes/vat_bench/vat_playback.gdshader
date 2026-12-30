@@ -5,8 +5,8 @@ render_mode cull_back, depth_draw_opaque;
 // Mirrors an ORMMaterial3D character setup (albedo, normal, ORM, rim, AO 0.6)
 // and keeps Godot's built-in lighting, so every OmniLight3D/SpotLight3D acts normally.
 // Per-instance custom data (MultiMesh use_custom_data):
-//   r = texture row of the previous clip (held during the blend)
-//   g = texture row of the current clip
+//   r = frame of the previous clip (held during the blend)
+//   g = frame of the current clip
 //   b = blend weight from r to g, 0..1
 // Tangents are approximated in vertex() from the rest frame.
 
@@ -15,17 +15,25 @@ uniform sampler2D vat_nrm : filter_nearest, repeat_disable;
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D orm_tex : filter_linear_mipmap, repeat_enable;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform int rows_per_frame = 1; // texture rows of one frame, see vat_baker.gd
 uniform float ao_light_affect = 0.6;
 uniform float rim_amount = 1.0; // ORMMaterial3D default rim
+
+ivec2 texel(int frame, int vertex, int width) {
+	return ivec2(vertex % width, frame * rows_per_frame + vertex / width);
+}
 
 void vertex() {
 	int ra = int(INSTANCE_CUSTOM.r + 0.5);
 	int rb = int(INSTANCE_CUSTOM.g + 0.5);
 	float w = clamp(INSTANCE_CUSTOM.b, 0.0, 1.0);
-	vec3 pa = texelFetch(vat_pos, ivec2(VERTEX_ID, ra), 0).xyz;
-	vec3 pb = texelFetch(vat_pos, ivec2(VERTEX_ID, rb), 0).xyz;
-	vec3 na = texelFetch(vat_nrm, ivec2(VERTEX_ID, ra), 0).xyz * 2.0 - 1.0;
-	vec3 nb = texelFetch(vat_nrm, ivec2(VERTEX_ID, rb), 0).xyz * 2.0 - 1.0;
+	int width = textureSize(vat_pos, 0).x;
+	ivec2 ta = texel(ra, VERTEX_ID, width);
+	ivec2 tb = texel(rb, VERTEX_ID, width);
+	vec3 pa = texelFetch(vat_pos, ta, 0).xyz;
+	vec3 pb = texelFetch(vat_pos, tb, 0).xyz;
+	vec3 na = texelFetch(vat_nrm, ta, 0).xyz * 2.0 - 1.0;
+	vec3 nb = texelFetch(vat_nrm, tb, 0).xyz * 2.0 - 1.0;
 	VERTEX = mix(pa, pb, w);
 	vec3 posed = normalize(mix(na, nb, w));
 	// Tangents are not baked: swing the rest tangent frame by the rest-to-posed

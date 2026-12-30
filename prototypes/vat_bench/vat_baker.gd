@@ -6,13 +6,21 @@ extends RefCounted
 ## skinning on the CPU (4 influences, bind pose from the Skin), and stores:
 ##   pos texture: RGBAH (half float), skeleton space, one texel per vertex per frame
 ##   nrm texture: RGBA8 (octahedral-free, n*0.5+0.5), one texel per vertex per frame
-## Rows are frames, clips concatenated. Column = vertex index (VERTEX_ID in the shader).
+## Frames are numbered with the clips concatenated. A frame takes rows_per_frame
+## texture rows, so meshes wider than a texture can be are folded: vertex v of
+## frame f is at (v % width, f * rows_per_frame + v / width).
 ## Runs at load time; a build-time bake to file is a follow-up if the approach is adopted.
+
+## Widest texture used; a GPU's limit is often 16384 and can be 8192.
+const MAX_WIDTH := 8192
 
 class Result extends RefCounted:
 	var pos_tex: ImageTexture
 	var nrm_tex: ImageTexture
 	var vertex_count := 0
+	## Texture rows of one frame.
+	var rows_per_frame := 1
+	## Frames of all clips.
 	var row_count := 0
 	var fps := 30.0
 	var clip_start := {}
@@ -75,9 +83,12 @@ static func bake(skinned: MeshInstance3D, player: AnimationPlayer, clips: Array[
 		res.clip_frames[c] = frames
 		rows += frames
 	res.row_count = rows
+	var width := mini(n, MAX_WIDTH)
+	res.rows_per_frame = ceili(float(n) / width)
+	var height := rows * res.rows_per_frame
 
-	var pos_img := Image.create_empty(n, rows, false, Image.FORMAT_RGBAH)
-	var nrm_img := Image.create_empty(n, rows, false, Image.FORMAT_RGBA8)
+	var pos_img := Image.create_empty(width, height, false, Image.FORMAT_RGBAH)
+	var nrm_img := Image.create_empty(width, height, false, Image.FORMAT_RGBA8)
 	var xforms: Array[Transform3D] = []
 	xforms.resize(bind_count)
 	var mn := Vector3(INF, INF, INF)
@@ -107,15 +118,18 @@ static func bake(skinned: MeshInstance3D, player: AnimationPlayer, clips: Array[
 					nn += w * (xf.basis * norms[v])
 				mn = mn.min(p)
 				mx = mx.max(p)
-				pos_img.set_pixel(v, row, Color(p.x, p.y, p.z, 1.0))
+				var x := v % width
+				@warning_ignore("integer_division")
+				var y := row * res.rows_per_frame + v / width
+				pos_img.set_pixel(x, y, Color(p.x, p.y, p.z, 1.0))
 				var nv := nn.normalized()
-				nrm_img.set_pixel(v, row, Color(nv.x * 0.5 + 0.5, nv.y * 0.5 + 0.5, nv.z * 0.5 + 0.5, 1.0))
+				nrm_img.set_pixel(x, y, Color(nv.x * 0.5 + 0.5, nv.y * 0.5 + 0.5, nv.z * 0.5 + 0.5, 1.0))
 	player.stop()
 	skeleton.reset_bone_poses()
 
 	res.aabb = AABB(mn, mx - mn).grow(0.25)
 	res.pos_tex = ImageTexture.create_from_image(pos_img)
 	res.nrm_tex = ImageTexture.create_from_image(nrm_img)
-	res.texture_bytes = n * rows * (8 + 4)
+	res.texture_bytes = width * height * (8 + 4)
 	res.bake_ms = (Time.get_ticks_usec() - t0) / 1000.0
 	return res

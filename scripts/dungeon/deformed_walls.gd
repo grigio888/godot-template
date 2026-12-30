@@ -509,7 +509,8 @@ func _displace(p_layout: Layout, p_limit: PackedFloat32Array, p_past: PackedFloa
 		offsets[k * ROW_COUNT] = offsets[k * ROW_COUNT + 2] - 0.05
 		offsets[k * ROW_COUNT + 1] = offsets[k * ROW_COUNT + 2] - 0.05
 		for r in ROW_COUNT:
-			offsets[k * ROW_COUNT + r] = maxf(offsets[k * ROW_COUNT + r], -recess[k])
+			# Never forward past the floor edge, however thin the rock.
+			offsets[k * ROW_COUNT + r] = maxf(offsets[k * ROW_COUNT + r], minf(-recess[k], -p_past[k]))
 			var xz := at + n * offsets[k * ROW_COUNT + r]
 			vertices[k * ROW_COUNT + r] = Vector3(xz.x, ground + heights[r], xz.y)
 
