@@ -7,7 +7,7 @@ extends "res://scripts/debug_player.gd"
 ## Clip and bone names are exports. Torch and attack animations are optional: a
 ## clip the model lacks is skipped, so the torch then switches at once and the
 ## swing does nothing. The sword and torch are primitive meshes attached to the
-## hand bones; a missing bone means no prop.
+## socket bones; a missing bone means no prop.
 ##
 ## AnimationTree (built in _build_tree):
 ##   move (state machine: idle/walk/run/jump/jump_again/fall/land)
@@ -45,14 +45,7 @@ const TORCH_LIGHT_ON_AT := 0.7
 const TORCH_LIGHT_OFF_AT := 0.4
 const TORCH_PROP_HIDE_AT := 0.8
 
-## Grip point in a hand bone's space (model units; +Y runs toward the fingers).
-const GRIP_OFFSET := Vector3(0.0, 0.08, 0.02)
-## Prop pitch about the hand bone's X axis, taking the prop's +Y (its long axis)
-## from the arm direction. In the idle pose this holds the blade forward-down
-## and the torch mostly upright.
-const SWORD_PITCH := deg_to_rad(60.0)
-const TORCH_PITCH := deg_to_rad(130.0)
-## Flame position above the torch's handle centre (model units).
+## Flame position above the torch's handle centre (prop units).
 const FLAME_HEIGHT := 0.27
 ## Wall pull-back of the torch light (tuning proposals): the clearance kept in
 ## front of a wall (m; the light's size is 0.1) and how fast it moves in and
@@ -67,19 +60,21 @@ const LIGHT_FAN_SIDE_RAYS := 4
 
 @export_group("Model")
 @export var model_scene: PackedScene = preload("res://assets/models/player.glb")
-## Uniform scale of the model: the default stretches the 1.708 m default model
-## to the player capsule's 2.5 m.
-@export var model_scale := 1.464
+## Uniform scale of the model: the default model is 60.446 units tall and the
+## player is 2.5 m.
+@export var model_scale := 0.0413593
 ## Yaw that turns the model to face -Z (the default model faces +Z).
 @export var model_yaw_deg := 180.0
+## Puts the model's soles at the origin and its body on the capsule axis.
+@export var model_offset := Vector3(0.0, 0.0175945, 0.0801432)
 ## State -> animation name in the model.
 @export var clips: Dictionary = {
 	&"idle": &"idle",
-	&"walk": &"Walk_Formal",
-	&"run": &"walk",
-	&"jump": &"Jump_Start",
-	&"fall": &"Jump",
-	&"land": &"Jump_Land",
+	&"walk": &"walk",
+	&"run": &"run",
+	&"jump": &"jump",
+	&"fall": &"fall",
+	&"land": &"land",
 	&"attack": &"attack_right",
 	&"torch_hold": &"torch_hold_left",
 	&"torch_light": &"torch_light",
@@ -89,12 +84,21 @@ const LIGHT_FAN_SIDE_RAYS := 4
 @export var walk_clip_speed := 5.0
 @export var run_clip_speed := 9.4
 @export_group("Bones")
-@export var torch_bone := "DEF-hand.L"
-@export var sword_bone := "DEF-hand.R"
+## The default model has a socket bone at each grip.
+@export var torch_bone := "TorchSocket.L"
+@export var sword_bone := "WeaponSocket.R"
 ## Bones driven by the torch layer and by the attack layer.
-@export var torch_arm_bones: PackedStringArray = ["DEF-upper_arm.L", "DEF-forearm.L", "DEF-hand.L"]
+@export var torch_arm_bones: PackedStringArray = ["UpperArm.L", "LowerArm.L", "Hand.L", "TorchSocket.L"]
 @export var attack_bones: PackedStringArray = [
-	"DEF-spine.001", "DEF-spine.002", "DEF-spine.003", "DEF-upper_arm.R", "DEF-forearm.R", "DEF-hand.R"]
+	"Spine", "Chest", "UpperArm.R", "LowerArm.R", "Hand.R", "WeaponSocket.R"]
+@export_group("Props")
+## Rotation of each prop in its socket bone's space. A prop has its grip at the
+## origin and points along +Y. In the idle pose the default holds the blade
+## forward-down; in the torch pose the torch is upright, tipped 10 deg forward.
+@export var sword_rotation := Quaternion(0.604907, 0.110683, 0.487782, 0.619601)
+@export var torch_rotation := Quaternion(0.551974, 0.353009, -0.474949, 0.58748)
+## Model units per prop unit.
+@export var prop_scale := 35.4
 @export_group("")
 
 var torch_state := TorchState.LIT
@@ -129,7 +133,7 @@ func _enter_tree() -> void:
 	var model := model_scene.instantiate() as Node3D
 	model.name = "Model"
 	model.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(model_yaw_deg))
-			.scaled(Vector3.ONE * model_scale), Vector3.ZERO)
+			.scaled(Vector3.ONE * model_scale), model_offset)
 	add_child(model)
 
 
@@ -138,8 +142,8 @@ func _ready() -> void:
 	_model_base = model_root.transform
 	_animations = model_root.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	_skeleton = model_root.find_child("Skeleton3D", true, false) as Skeleton3D
-	sword_prop = _attach_prop(_sword_mesh(), sword_bone, SWORD_PITCH)
-	torch_prop = _attach_prop(_torch_mesh(), torch_bone, TORCH_PITCH)
+	sword_prop = _attach_prop(_sword_mesh(), sword_bone, sword_rotation)
+	torch_prop = _attach_prop(_torch_mesh(), torch_bone, torch_rotation)
 	if torch_prop:
 		# The light keeps its scene settings; only its position follows the
 		# flame (see _place_torch_light).
@@ -345,7 +349,7 @@ func _arm_playback() -> AnimationNodeStateMachinePlayback:
 
 
 ## Null if the model has no such bone.
-func _attach_prop(p_prop: Node3D, p_bone: String, p_pitch: float) -> Node3D:
+func _attach_prop(p_prop: Node3D, p_bone: String, p_rotation: Quaternion) -> Node3D:
 	if _skeleton.find_bone(p_bone) < 0:
 		p_prop.free()
 		return null
@@ -353,7 +357,7 @@ func _attach_prop(p_prop: Node3D, p_bone: String, p_pitch: float) -> Node3D:
 	attachment.name = p_bone.replace(".", "_")
 	_skeleton.add_child(attachment)
 	attachment.bone_name = p_bone
-	p_prop.transform = Transform3D(Basis(Vector3.RIGHT, p_pitch), GRIP_OFFSET)
+	p_prop.transform = Transform3D(Basis(p_rotation.normalized()).scaled(Vector3.ONE * prop_scale), Vector3.ZERO)
 	attachment.add_child(p_prop)
 	return p_prop
 
@@ -365,8 +369,8 @@ func _sword_mesh() -> Node3D:
 	var steel := _material(Color(0.62, 0.64, 0.68), 0.8, 0.35)
 	var leather := _material(Color(0.22, 0.13, 0.08), 0.0, 0.8)
 	_part(sword, _box(Vector3(0.035, 0.16, 0.035)), leather, 0.0)
-	_part(sword, _box(Vector3(0.04, 0.03, 0.17)), steel, 0.095)
-	_part(sword, _box(Vector3(0.012, 0.56, 0.045)), steel, 0.39)
+	_part(sword, _box(Vector3(0.17, 0.03, 0.04)), steel, 0.095)
+	_part(sword, _box(Vector3(0.045, 0.56, 0.012)), steel, 0.39)
 	return sword
 
 

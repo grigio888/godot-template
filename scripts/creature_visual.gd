@@ -12,19 +12,23 @@ const ONE_SHOTS: Array[StringName] = [&"attack", &"stagger"]
 const BLEND_S := 0.15
 
 @export var model_scene: PackedScene = preload("res://assets/models/player.glb")
+## Uniform scale of both models: the default model is 60.446 units tall, which
+## makes a creature at scale 1 stand 1.7 m.
+@export var model_scale := 0.0282567
 ## Optional low-poly model, shown from far_begin_m on. Its AnimationPlayer
 ## needs the same clip names as the near model's.
 @export var far_model_scene: PackedScene
 @export var far_begin_m := 12.0
 @export var far_margin_m := 1.0
-## State name -> animation name in the models.
+## State name -> animation name in the models. The default model has no stagger
+## or death clip, so "land" and "jump" stand in for them.
 @export var clip_names: Dictionary = {
 	&"idle": &"idle",
-	&"walk": &"Walk_Formal",
-	&"run": &"Sprint",
-	&"attack": &"attack",
-	&"stagger": &"hurt",
-	&"death": &"Death01",
+	&"walk": &"walk",
+	&"run": &"run",
+	&"attack": &"attack_right",
+	&"stagger": &"land",
+	&"death": &"jump",
 }
 
 var _tree: AnimationTree
@@ -85,6 +89,7 @@ func play_clip(clip: StringName) -> void:
 func _add_model(p_scene: PackedScene, p_name: String, p_sources: Dictionary) -> Node3D:
 	var model := p_scene.instantiate() as Node3D
 	model.name = p_name
+	model.scale *= model_scale
 	add_child(model)
 	p_sources[p_name + "/"] = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	return model
