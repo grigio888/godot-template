@@ -1,0 +1,59 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/level_root.gd" id="1_level"]
+[ext_resource type="Resource" path="res://resources/dungeon/example_dungeon.tres" id="2_type"]
+[ext_resource type="PackedScene" path="res://demo/components/Player.tscn" id="3_player"]
+[ext_resource type="Script" path="res://scripts/debug_player_animated.gd" id="4_dplayer"]
+[ext_resource type="PackedScene" uid="uid://c54u27vc7j6wr" path="res://assets/models/player.glb" id="5_model"]
+
+[sub_resource type="Environment" id="Environment_level"]
+background_mode = 1
+background_color = Color(0, 0, 0, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.35, 0.4, 0.55, 1)
+ambient_light_energy = 0.04
+reflected_light_source = 1
+tonemap_mode = 3
+tonemap_white = 6.0
+glow_enabled = true
+glow_hdr_threshold = 1.15
+
+[node name="LevelRoot" type="Node3D"]
+script = ExtResource("1_level")
+dungeon_type = ExtResource("2_type")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_level")
+
+[node name="Player" parent="." instance=ExtResource("3_player")]
+script = ExtResource("4_dplayer")
+model_scene = ExtResource("5_model")
+
+[node name="Body" parent="Player"]
+visible = false
+
+[node name="torch" type="OmniLight3D" parent="Player"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 2.4, -0.4)
+light_color = Color(1, 0.72, 0.45, 1)
+light_energy = 2.5
+shadow_enabled = true
+light_size = 0.1
+shadow_blur = 1.0
+shadow_bias = 0.05
+omni_range = 9.0
+omni_attenuation = 1.0
+
+[node name="edge_fill" type="OmniLight3D" parent="Player"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)
+light_color = Color(0.55, 0.62, 0.8, 1)
+light_energy = 0.35
+light_specular = 0.0
+omni_range = 4.0
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="Info" type="Label" parent="HUD"]
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 1200.0
+offset_bottom = 70.0

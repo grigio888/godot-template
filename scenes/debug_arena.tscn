@@ -1,0 +1,304 @@
+[gd_scene format=3 uid="uid://0k10aax1fx7t"]
+
+[ext_resource type="Script" path="res://scripts/debug_arena.gd" id="1_arena"]
+[ext_resource type="PackedScene" path="res://demo/components/Player.tscn" id="3_wx2g6"]
+[ext_resource type="PackedScene" path="res://demo/components/Enemy.tscn" id="4_fwy5o"]
+[ext_resource type="Script" path="res://scripts/stimulus_trigger.gd" id="5_xcuu2"]
+[ext_resource type="Script" path="res://scripts/debug_overlay.gd" id="6_ndv86"]
+[ext_resource type="Script" path="res://scripts/debug_player_animated.gd" id="7_plr01"]
+[ext_resource type="PackedScene" uid="uid://c54u27vc7j6wr" path="res://assets/models/player.glb" id="8_plmdl"]
+
+[ext_resource type="PackedScene" uid="uid://bb2lp50sjndus" path="res://demo/components/Environment.tscn" id="9_envsk"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_floor"]
+size = Vector3(40, 1, 40)
+
+[sub_resource type="BoxMesh" id="BoxMesh_floor"]
+size = Vector3(40, 1, 40)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_grey"]
+albedo_color = Color(0.62, 0.62, 0.65, 1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wallNS"]
+size = Vector3(41, 4, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_wallNS"]
+size = Vector3(41, 4, 1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wallWE"]
+size = Vector3(1, 4, 41)
+
+[sub_resource type="BoxMesh" id="BoxMesh_wallWE"]
+size = Vector3(1, 4, 41)
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_pillar"]
+height = 3.0
+radius = 0.6
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_pillar"]
+; top/bottom_radius: the hand-written scene used invalid names
+; (radius_top/radius_bottom) that the loader silently ignored, so pillars
+; rendered at the engine-default 0.5. Restored to match the collision radius.
+bottom_radius = 0.6
+height = 3.0
+top_radius = 0.6
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ramp"]
+size = Vector3(4, 0.5, 8)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ramp"]
+size = Vector3(4, 0.5, 8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_entrance"]
+size = Vector3(8, 4, 3)
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_lantern"]
+radius = 6.0
+
+[sub_resource type="Environment" id="Environment_dark"]
+background_mode = 1
+background_color = Color(0, 0, 0, 1)
+ambient_light_source = 1
+ambient_light_color = Color(0, 0, 0, 1)
+ambient_light_energy = 0.0
+reflected_light_source = 1
+tonemap_mode = 3
+tonemap_exposure = 1.0
+tonemap_white = 6.0
+ssr_enabled = false
+ssao_enabled = false
+ssil_enabled = false
+sdfgi_enabled = false
+sdfgi_read_sky_light = false
+glow_enabled = true
+glow_levels/1 = 0.0
+glow_levels/2 = 0.35
+glow_levels/3 = 0.55
+glow_levels/4 = 0.3
+glow_levels/5 = 0.12
+glow_levels/6 = 0.04
+glow_levels/7 = 0.0
+glow_intensity = 0.8
+glow_strength = 1.0
+glow_bloom = 0.0
+glow_blend_mode = 1
+glow_hdr_threshold = 1.15
+glow_hdr_scale = 1.6
+fog_enabled = false
+fog_light_color = Color(0, 0, 0, 1)
+fog_light_energy = 0.0
+volumetric_fog_enabled = true
+volumetric_fog_density = 0.0
+volumetric_fog_albedo = Color(0.85, 0.85, 0.88, 1)
+volumetric_fog_emission = Color(0, 0, 0, 1)
+volumetric_fog_emission_energy = 0.0
+volumetric_fog_gi_inject = 0.0
+volumetric_fog_anisotropy = 0.4
+volumetric_fog_length = 24.0
+volumetric_fog_detail_spread = 2.0
+volumetric_fog_ambient_inject = 0.0
+volumetric_fog_sky_affect = 0.0
+volumetric_fog_temporal_reprojection_enabled = true
+volumetric_fog_temporal_reprojection_amount = 0.9
+adjustment_enabled = false
+
+[sub_resource type="FogMaterial" id="FogMaterial_lantern"]
+density = 0.045
+
+[node name="DebugArena" type="Node3D"]
+script = ExtResource("1_arena")
+; Dark state for the B hotkey; the bright state (default) is the instance below.
+dark_environment = SubResource("Environment_dark")
+
+[node name="Environment" parent="." instance=ExtResource("9_envsk")]
+
+[node name="Player" parent="." instance=ExtResource("3_wx2g6")]
+; Override the instanced demo Player.gd with the config-driven debug controller.
+; The model faces and fits itself, see debug_player_animated.gd.
+script = ExtResource("7_plr01")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 2)
+model_scene = ExtResource("8_plmdl")
+
+; The white capsule mesh is replaced by the model (model_scene above): hide the
+; capsule mesh ONLY, the collision shapes stay untouched.
+[node name="Body" parent="Player"]
+visible = false
+
+[node name="torch" type="OmniLight3D" parent="Player"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0)
+light_color = Color(1, 0.72, 0.45, 1)
+light_energy = 2.0
+light_volumetric_fog_energy = 0.2
+shadow_enabled = false
+omni_range = 9.0
+omni_attenuation = 1.0
+; torch defaults to ON (engine default visible = true); toggle with L
+
+; faint cool fill so near surfaces stay readable with the torch off
+[node name="edge_fill" type="OmniLight3D" parent="Player"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)
+light_color = Color(0.55, 0.62, 0.8, 1)
+light_energy = 0.35
+light_specular = 0.0
+light_volumetric_fog_energy = 0.0
+shadow_enabled = false
+omni_range = 4.0
+omni_attenuation = 1.0
+
+[node name="Enemy" parent="." node_paths=PackedStringArray("target") instance=ExtResource("4_fwy5o")]
+; No hardcoded transform: debug_arena.gd places the enemy at Spawns/SpawnA at
+; runtime. SpawnC is avoided: it lies inside the Entrance Area3D and would fire
+; its stimulus on spawn.
+target = NodePath("../Player")
+
+[node name="Arena" type="Node3D" parent="."]
+
+[node name="Floor" type="StaticBody3D" parent="Arena"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+
+[node name="CollisionShape" type="CollisionShape3D" parent="Arena/Floor"]
+shape = SubResource("BoxShape3D_floor")
+
+[node name="Mesh" type="MeshInstance3D" parent="Arena/Floor"]
+mesh = SubResource("BoxMesh_floor")
+surface_material_override/0 = SubResource("StandardMaterial3D_grey")
+
+[node name="WallNorth" type="StaticBody3D" parent="Arena"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, -20.5)
+
+[node name="CollisionShape" type="CollisionShape3D" parent="Arena/WallNorth"]
+shape = SubResource("BoxShape3D_wallNS")
+
+[node name="Mesh" type="MeshInstance3D" parent="Arena/WallNorth"]
+mesh = SubResource("BoxMesh_wallNS")
+surface_material_override/0 = SubResource("StandardMaterial3D_grey")
+
+[node name="WallSouth" type="StaticBody3D" parent="Arena"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 20.5)
+
+[node name="CollisionShape" type="CollisionShape3D" parent="Arena/WallSouth"]
+shape = SubResource("BoxShape3D_wallNS")
+
+[node name="Mesh" type="MeshInstance3D" parent="Arena/WallSouth"]
+mesh = SubResource("BoxMesh_wallNS")
+surface_material_override/0 = SubResource("StandardMaterial3D_grey")
+
+[node name="WallWest" type="StaticBody3D" parent="Arena"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.5, 2, 0)
+
+[node name="CollisionShape" type="CollisionShape3D" parent="Arena/WallWest"]
+shape = SubResource("BoxShape3D_wallWE")
+
+[node name="Mesh" type="MeshInstance3D" parent="Arena/WallWest"]
+mesh = SubResource("BoxMesh_wallWE")
+surface_material_override/0 = SubResource("StandardMaterial3D_grey")
+
+[node name="WallEast" type="StaticBody3D" parent="Arena"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.5, 2, 0)
+
+[node name="CollisionShape" type="CollisionShape3D" parent="Arena/WallEast"]
+shape = SubResource("BoxShape3D_wallWE")
+
+[node name="Mesh" type="MeshInstance3D" parent="Arena/WallEast"]
+mesh = SubResource("BoxMesh_wallWE")
+surface_material_override/0 = SubResource("StandardMaterial3D_grey")
+
+[node name="Pillar1" type="StaticBody3D" parent="Arena"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 1.5, -8)
+
+[node name="CollisionShape" type="CollisionShape3D" parent="Arena/Pillar1"]
+shape = SubResource("CylinderShape3D_pillar")
+
+[node name="Mesh" type="MeshInstance3D" parent="Arena/Pillar1"]
+mesh = SubResource("CylinderMesh_pillar")
+surface_material_override/0 = SubResource("StandardMaterial3D_grey")
+
+[node name="Pillar2" type="StaticBody3D" parent="Arena"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 1.5, -8)
+
+[node name="CollisionShape" type="CollisionShape3D" parent="Arena/Pillar2"]
+shape = SubResource("CylinderShape3D_pillar")
+
+[node name="Mesh" type="MeshInstance3D" parent="Arena/Pillar2"]
+mesh = SubResource("CylinderMesh_pillar")
+surface_material_override/0 = SubResource("StandardMaterial3D_grey")
+
+[node name="Pillar3" type="StaticBody3D" parent="Arena"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 8)
+
+[node name="CollisionShape" type="CollisionShape3D" parent="Arena/Pillar3"]
+shape = SubResource("CylinderShape3D_pillar")
+
+[node name="Mesh" type="MeshInstance3D" parent="Arena/Pillar3"]
+mesh = SubResource("CylinderMesh_pillar")
+surface_material_override/0 = SubResource("StandardMaterial3D_grey")
+
+[node name="Ramp" type="StaticBody3D" parent="Arena"]
+; tilted -15 deg around X so the +z end rises toward WallSouth
+transform = Transform3D(1, 0, 0, 0, 0.965926, 0.258819, 0, -0.258819, 0.965926, 0, 1.3, -15)
+
+[node name="CollisionShape" type="CollisionShape3D" parent="Arena/Ramp"]
+shape = SubResource("BoxShape3D_ramp")
+
+[node name="Mesh" type="MeshInstance3D" parent="Arena/Ramp"]
+mesh = SubResource("BoxMesh_ramp")
+surface_material_override/0 = SubResource("StandardMaterial3D_grey")
+
+[node name="FloorNav" type="NavigationRegion3D" parent="Arena"]
+; navigation_mesh is baked at runtime by debug_arena.gd (_bake_navigation)
+
+[node name="Spawns" type="Node3D" parent="."]
+
+[node name="SpawnA" type="Marker3D" parent="Spawns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0, 12)
+
+[node name="SpawnB" type="Marker3D" parent="Spawns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, 12)
+
+[node name="SpawnC" type="Marker3D" parent="Spawns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 16)
+
+[node name="Triggers" type="Node3D" parent="."]
+
+[node name="Entrance" type="Area3D" parent="Triggers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 17)
+collision_mask = 2
+script = ExtResource("5_xcuu2")
+event_type = "entrance"
+
+[node name="CollisionShape" type="CollisionShape3D" parent="Triggers/Entrance"]
+shape = SubResource("BoxShape3D_entrance")
+
+[node name="LanternTrigger" type="Area3D" parent="Triggers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 1, -13)
+collision_mask = 2
+script = ExtResource("5_xcuu2")
+event_type = "lantern"
+
+[node name="CollisionShape" type="CollisionShape3D" parent="Triggers/LanternTrigger"]
+shape = SubResource("SphereShape3D_lantern")
+
+[node name="LanternLight" type="OmniLight3D" parent="Triggers/LanternTrigger"]
+light_color = Color(1, 0.8, 0.55, 1)
+light_energy = 1.5
+light_volumetric_fog_energy = 2.0
+shadow_enabled = true
+omni_range = 6.0
+omni_shadow_mode = 1
+; static fixture; detection radius matches the SphereShape3D above
+
+[node name="LanternFog" type="FogVolume" parent="Triggers/LanternTrigger"]
+size = Vector3(6, 4, 6)
+material = SubResource("FogMaterial_lantern")
+
+[node name="Stubs" type="Node3D" parent="."]
+
+[node name="Overlay" type="CanvasLayer" parent="."]
+script = ExtResource("6_ndv86")
+
+[node name="Label" type="Label" parent="Overlay"]
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 640.0
+offset_bottom = 560.0
+text = "debug overlay starting..."
